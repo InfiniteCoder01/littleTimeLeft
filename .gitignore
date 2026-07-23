@@ -1,0 +1,8 @@
+# zig
+.zig-cache
+zig-out
+zig-pkg
+
+# clangd
+.cache
+compile_commands.json
