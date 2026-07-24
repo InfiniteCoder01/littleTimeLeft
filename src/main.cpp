@@ -13,7 +13,8 @@ inline std::string format(const char *const fmt, Args... args) {
 }
 
 int main(void) {
-    InitWindow(800, 450, "test");
+    SetConfigFlags(FLAG_MSAA_4X_HINT);
+    InitWindow(1280, 720, "TODO: TITLE");
     loadLevel();
 
     float timeScale = 1.0;
