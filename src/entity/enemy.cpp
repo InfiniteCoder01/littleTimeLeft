@@ -34,7 +34,7 @@ void Enemy::update(float dt) {
 
 void Enemy::draw() const {
     const auto flip = player.pos.x > center().x;
-    const auto tint = ColorLerp(RED, RAYWHITE, health);
+    const auto tint = ColorLerp(RED, RAYWHITE, health / maxHealth);
 
     if (type == eCube) {
         pushWiggleFromVel();

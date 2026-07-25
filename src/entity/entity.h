@@ -76,11 +76,14 @@ struct Enemy : public Entity {
         eCube,
         eBall,
     } type;
-    float health = 1.0;
     float cooldown;
+    float health, maxHealth;
     
     Enemy(Vector2 pos, Type type) : Entity(pos, type == eBall ? Vector2{300, 300} : Vector2{80, 80}), type(type) {
         cooldown = GetRandomValue(0, 5) / 10.0;
+        if (type == eBall) maxHealth = 3.0;
+        else maxHealth = 1.0;
+        health = maxHealth;
     }
 
     void update(float dt);

@@ -4,6 +4,7 @@
 #include <string>
 #include "level.h"
 #include "entity/entity.h"
+#include "raylib.h"
 
 template<typename... Args>
 inline std::string format(const char *const fmt, Args... args) {
@@ -12,17 +13,49 @@ inline std::string format(const char *const fmt, Args... args) {
   return buf;
 }
 
+static void progressScreen(const char *text, float progress) {
+    BeginDrawing();
+    ClearBackground(RAYWHITE);
+    DrawText(text, (GetScreenWidth() - MeasureText(text, 60)) / 2, GetScreenHeight() / 8, 60, GRAY);
+
+    int left = GetScreenWidth() / 4;
+    int right = GetScreenWidth() * 3 / 4;
+    int top = GetScreenHeight() * 5 / 8;
+    int bottom = GetScreenHeight() * 6 / 8;
+    DrawRectangleLinesEx({
+        left - 5.f, top - 5.f,
+        right - left + 10.f, bottom - top + 10.f
+    }, 3, GRAY);
+    DrawRectangle(
+        left, top,
+        (right - left) * progress, bottom - top,
+        GRAY
+    );
+    EndDrawing();
+}
+
 int main(void) {
     SetConfigFlags(FLAG_MSAA_4X_HINT);
     InitWindow(1280, 720, "TODO: TITLE");
-    textures.player = LoadTexture("assets/player.png");
-    textures.scarf = LoadTexture("assets/scarf.png");
-    textures.bGreen = LoadTexture("assets/bullets/green.png");
-    textures.bRed = LoadTexture("assets/bullets/red.png");
-    textures.bSpike = LoadTexture("assets/bullets/spike.png");
-    textures.enemyCube = LoadTexture("assets/enemies/cube.png");
-    textures.enemyBall = LoadTexture("assets/enemies/ball.png");
-    textures.shadowEllipse = LoadTexture("assets/shadows/ellipse.png");
+    {
+        const std::pair<Texture2D &, const char *> texturesToLoad[] = {
+            {textures.player, "assets/player.png"},
+            {textures.scarf, "assets/scarf.png"},
+            {textures.bGreen, "assets/bullets/green.png"},
+            {textures.bRed, "assets/bullets/red.png"},
+            {textures.bSpike, "assets/bullets/spike.png"},
+            {textures.enemyCube, "assets/enemies/cube.png"},
+            {textures.enemyBall, "assets/enemies/ball.png"},
+            {textures.shadowEllipse, "assets/shadows/ellipse.png"},
+        };
+        const auto nTextures = sizeof(texturesToLoad) / sizeof(texturesToLoad[0]);
+
+        for (int i = 0; i < nTextures; i++) {
+            progressScreen("Loading...", (float)i / nTextures);
+            texturesToLoad[i].first = LoadTexture(texturesToLoad[i].second);
+        }
+        progressScreen("Loading...", 1.0);
+    }
     loadLevel();
 
     float timeScale = 1.0;
@@ -62,8 +95,8 @@ int main(void) {
         BeginMode2D(camera);
         DrawTexture(levelTexture, 0, 0, WHITE);
         for (const auto &enemy : enemies) enemy.drawShadow();
-        for (const auto &enemy : enemies) enemy.draw();
         player.draw();
+        for (const auto &enemy : enemies) enemy.draw();
         for (const auto &bullet : bullets) bullet.draw();
         EndMode2D();
 
