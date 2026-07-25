@@ -1,6 +1,6 @@
 #include "entity.h"
 #include "level.h"
-#include "raylib.h"
+#include "raymath.h"
 #include <rlgl.h>
 
 void Player::update(float dt) {
@@ -11,10 +11,7 @@ void Player::update(float dt) {
     const auto right = IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_L);
     const Vector2 joy = { (float)(right - left), (float)(down - up) };
 
-    const auto speed = 300.0f;
-    const auto t = pow(1 - 0.999, dt);
-    vel = vel * t + Vector2Normalize(joy) * speed * (1 - t);
-    move(vel * dt);
+    moveAccelerate(Vector2Normalize(joy) * 300, dt);
 
     {
         const auto t = 0; pow(1 - 0.99999999, dt);
@@ -28,39 +25,29 @@ void Player::update(float dt) {
         }
     }
 
-    if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
-        auto dir = Vector2Normalize(mouse - center());
-        dir += Vector2 { dir.y, -dir.x } * GetRandomValue(-100, 100) / 1000.0;
-        bullets.emplace_back(
-            center() + dir * size.x / 2 * 1.7,
-            dir * 300 + vel * 0.6,
-            false
-        );
-    }
+    if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON) && cooldown >= 1.f) {
+        shoot(Vector2Normalize(mouse - center()) * size.x / 2, vel * 0.6, Bullet::bGreen);
+        cooldown = 0.0;
+    } else cooldown = fmin(cooldown + dt * 10, 1.f);
 }
 
 void Player::draw() const {
     const auto dir = Vector2Normalize(mouse - center()) * size.x / 2;
     const auto flip = dir.x > 0;
     const auto tint = ColorLerp(RED, RAYWHITE, health);
-
-    static Texture2D tPlayer = {0}, tScarf;
-    if (!tPlayer.width) {
-        tPlayer = LoadTexture("assets/player.png");
-        tScarf = LoadTexture("assets/scarf.png");
-    }
+    pushWiggleFromVel();
 
     {
         const int segments = sizeof(scarf) / sizeof(scarf[0]);
         Vector2 seam0[2] = {{0.77, 0.45}, {0.98, 0.69}};
         if (flip) {
-            for (auto &v : seam0) v.x = 0.98 - v.x, v.y += 0.04;
+            for (auto &v : seam0) v.x = 0.96 - v.x, v.y += 0.05;
             std::swap(seam0[0], seam0[1]);
         }
         for (auto &v : seam0) v = pos + v * size;
         const auto width = Vector2Distance(seam0[0], seam0[1]) * 2;
 
-        rlSetTexture(tScarf.id);
+        rlSetTexture(textures.scarf.id);
         rlBegin(RL_QUADS);
         rlColor4ub(tint.r, tint.g, tint.b, tint.a);
         for (int i = 0; i < segments; i++) {
@@ -91,15 +78,8 @@ void Player::draw() const {
         rlSetTexture(0);
     }
 
-    DrawTexturePro(
-        tPlayer,
-        {0, 0, tPlayer.width * (flip ? -1.f : 1.f), (float)tPlayer.height},
-        {pos.x, pos.y, size.x, size.y},
-        {0, 0},
-        0.0,
-        tint
-    );
-
-    DrawLineEx(center() + dir * 0.7, center() + dir * 1.6, 10, LIGHTGRAY);
+    drawSpriteCentered(textures.player, flip, tint);
+    rlPopMatrix();
+    drawBulletOffset(dir, cooldown, false);
 }
 

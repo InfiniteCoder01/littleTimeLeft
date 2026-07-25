@@ -15,6 +15,14 @@ inline std::string format(const char *const fmt, Args... args) {
 int main(void) {
     SetConfigFlags(FLAG_MSAA_4X_HINT);
     InitWindow(1280, 720, "TODO: TITLE");
+    textures.player = LoadTexture("assets/player.png");
+    textures.scarf = LoadTexture("assets/scarf.png");
+    textures.bGreen = LoadTexture("assets/bullets/green.png");
+    textures.bRed = LoadTexture("assets/bullets/red.png");
+    textures.bSpike = LoadTexture("assets/bullets/spike.png");
+    textures.enemyCube = LoadTexture("assets/enemies/cube.png");
+    textures.enemyBall = LoadTexture("assets/enemies/ball.png");
+    textures.shadowEllipse = LoadTexture("assets/shadows/ellipse.png");
     loadLevel();
 
     float timeScale = 1.0;
@@ -53,6 +61,7 @@ int main(void) {
 
         BeginMode2D(camera);
         DrawTexture(levelTexture, 0, 0, WHITE);
+        for (const auto &enemy : enemies) enemy.drawShadow();
         for (const auto &enemy : enemies) enemy.draw();
         player.draw();
         for (const auto &bullet : bullets) bullet.draw();
