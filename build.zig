@@ -7,7 +7,7 @@ pub fn build(b: *std.Build) void {
     var targets: std.ArrayList(*std.Build.Step.Compile) = .empty;
 
     const exe = b.addExecutable(.{
-        .name = "gmtk2026",
+        .name = "littleTimeLeft",
         .root_module = b.createModule(.{
             .target = target,
             .optimize = optimize,

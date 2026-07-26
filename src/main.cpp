@@ -63,7 +63,7 @@ void draw(Camera2D camera) {
 }
 
 int main(void) {
-    SetConfigFlags(FLAG_MSAA_4X_HINT);
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(1280, 720, "Little time left!");
     {
         const std::pair<Texture2D &, const char *> texturesToLoad[] = {
