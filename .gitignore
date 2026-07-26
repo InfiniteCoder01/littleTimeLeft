@@ -6,3 +6,7 @@ zig-pkg
 # clangd
 .cache
 compile_commands.json
+
+# Makefile outputs
+html
+littleTimeLeft

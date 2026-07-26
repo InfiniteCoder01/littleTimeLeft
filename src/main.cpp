@@ -172,8 +172,8 @@ int main(void) {
                 DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), {0, 0, 0, 42});
                 DrawText("Paused", (GetScreenWidth() - MeasureText("Paused", 60)) / 2, (GetScreenHeight() - 60) / 2, 60, RAYWHITE);
                 EndDrawing();
-                if (IsKeyPressed(KEY_ESCAPE)) break;
                 shouldClose = WindowShouldClose();
+                if (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_P)) break;
             }
             if (shouldClose) break;
         }
