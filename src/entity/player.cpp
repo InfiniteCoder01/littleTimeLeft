@@ -3,20 +3,29 @@
 #include "raymath.h"
 #include <rlgl.h>
 
+void Player::onBulletHit(Bullet &bullet) {
+    if (bullet.type != Bullet::bGreen) {
+        PlaySound(sounds.playerHurt);
+        health -= 0.1;
+        bullet.kill();
+    }
+}
+
 void Player::update(float dt) {
-    health += 0.03 * dt;
+    health += (Vector2LengthSqr(vel) < 160 ? 0.1 : 0.03) * dt;
+    health = fmin(health, 1);
     const auto up = IsKeyDown(KEY_W) || IsKeyDown(KEY_UP) || IsKeyDown(KEY_K);
     const auto down = IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_J);
     const auto left = IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_H);
     const auto right = IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_L);
     const Vector2 joy = { (float)(right - left), (float)(down - up) };
 
-    moveAccelerate(Vector2Normalize(joy) * 300, dt);
+    moveAccelerate(Vector2Normalize(joy) * 400, dt);
 
     {
-        const auto t = 0; pow(1 - 0.99999999, dt);
-        Vector2 last = {0.87, 0.55};
-        if (mouse.x > center().x) last.x = 1.0 - last.x;
+        const auto t = pow(1 - 0.99999, dt);
+        Vector2 last = {0.37, -0.45};
+        if (mouse.x > center().x) last.x = -last.x;
         last = pos + last * size;
         for (auto &joint : scarf) {
             if (Vector2Distance(last, joint) > 60)
@@ -28,7 +37,7 @@ void Player::update(float dt) {
     if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON) && cooldown >= 1.f) {
         shoot(Vector2Normalize(mouse - center()) * size.x / 2, vel * 0.6, Bullet::bGreen);
         cooldown = 0.0;
-    } else cooldown = fmin(cooldown + dt * 10, 1.f);
+    } else cooldown = fmin(cooldown + dt * 6, 1.f);
 }
 
 void Player::draw() const {
@@ -39,9 +48,9 @@ void Player::draw() const {
 
     {
         const int segments = sizeof(scarf) / sizeof(scarf[0]);
-        Vector2 seam0[2] = {{0.77, 0.45}, {0.98, 0.69}};
+        Vector2 seam0[2] = {{0.27, -0.55}, {0.48, -0.31}};
         if (flip) {
-            for (auto &v : seam0) v.x = 0.96 - v.x, v.y += 0.05;
+            for (auto &v : seam0) v.x = -v.x - 0.05, v.y += 0.042;
             std::swap(seam0[0], seam0[1]);
         }
         for (auto &v : seam0) v = pos + v * size;
@@ -78,7 +87,7 @@ void Player::draw() const {
         rlSetTexture(0);
     }
 
-    drawSpriteCentered(textures.player, flip, tint);
+    drawSpriteCentered(enemiesRemaining <= 0 ? textures.happy : textures.player, flip, tint);
     rlPopMatrix();
     drawBulletOffset(dir, cooldown, false);
 }

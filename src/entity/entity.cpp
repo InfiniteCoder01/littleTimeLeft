@@ -1,24 +1,65 @@
 #include "entity.h"
 #include "level.h"
+#include "raylib.h"
+#include <string.h>
 #include <rlgl.h>
 
 Textures textures;
+Sounds sounds;
 
-int Entity::collides() const {
-    const int x1 = pos.x, x2 = pos.x + size.x;
-    const int y1 = pos.y, y2 = pos.y + size.y;
-    if (x1 < 0 || y1 < 0 | x2 >= level.width || y2 >= level.height) return 2;
-    for (int y = y1; y < y2; y++) {
-        for (int x = x1; x < x2; x++) {
-            const auto c = GetImageColor(level, x, y);
-            if ((c.r + c.g + c.b) < 128 * 3) return 1;
-        }
-    }
-    return 0;
+Texture2D Visual::texture() const {
+    if (type == vTires2) return textures.visTires2;
+    else if (type == vTires3) return textures.visTires3;
+    else if (type == vTires4) return textures.visTires4;
+    else if (type == vGoblin) return textures.visGoblin;
+    else if (type == vCarW) return textures.visCarW;
+    else if (type == vCarR) return textures.visCarR;
+    else if (type == vCarG) return textures.visCarG;
+    return {0};
+}
+
+void Visual::draw() const {
+    DrawTextureEx(texture(), pos - Vector2 {texture().width * scale / 2, texture().height * scale}, 0.0, scale, WHITE);
+    // DrawRectangleLinesEx(hitbox(), 2, RED);
+}
+
+void Visual::drawShadow() const {
+    Texture2D shadow;
+    if (type == vTires2) shadow = textures.shadowTires2;
+    else if (type == vTires3) shadow = textures.shadowTires3;
+    else if (type == vTires4) shadow = textures.shadowTires4;
+    else if (type == vGoblin) shadow = textures.shadowTires3;
+    else if (type == vCarW) shadow = textures.shadowCar;
+    else if (type == vCarR) shadow = textures.shadowCar;
+    else if (type == vCarG) shadow = textures.shadowCar;
+
+    const auto bl = pos - Vector2 {texture().width * scale / 2, 0};
+    if (getTile(bl + Vector2{shadow.width * scale, -shadow.height * scale}) == '#') return;
+    DrawTextureEx(shadow, bl + Vector2 {20, -shadow.height * scale}, 0.0, scale, WHITE);
+}
+
+bool Entity::collides() const {
+    const auto t1 = getTile(pos + size * Vector2 {-0.5, 0});
+    const auto t2 = getTile(pos + size * Vector2 {0.5, 0});
+    if (strchr("#X", t1) || strchr("#X", t2)) return true;
+    for (const auto &object : objects)
+        if (object->collideable() && CheckCollisionRecs({pos.x - size.x / 2, pos.y, size.x, 1}, object->hitbox())) return true;
+    return false;
 }
 
 bool Entity::move(Vector2 delta) {
     bool hadCollision = false;
+
+    if (collides()) {
+        for (int delta = 1; delta < 100; delta++) {
+            for (const Vector2 dir : (Vector2 []) {{1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}}) {
+                pos += dir * delta;
+                if (!collides()) break;
+                pos -= dir * delta;
+            }
+            if (!collides()) break;
+        }
+    }
 
     pos.x += delta.x;
     if (collides()) hadCollision = true;
@@ -32,28 +73,27 @@ bool Entity::move(Vector2 delta) {
 }
 
 bool Entity::moveAccelerate(Vector2 targetVelocity, float dt) {
-    const auto t = pow(1 - 0.999, dt);
+    const auto t = pow(1 - 0.9999, dt);
     vel = vel * t + targetVelocity * (1 - t);
     return move(vel * dt);
 }
 
 void Entity::shoot(Vector2 dir, Vector2 vel, int type) const {
     dir = Vector2Rotate(dir, GetRandomValue(-5, 5) * DEG2RAD);
-    bullets.emplace_back(
+    objectQueue.emplace_back(new Bullet(
         center() + dir,
-        Vector2Normalize(dir) * 300 + vel,
+        Vector2Normalize(dir) * 400 + vel,
         atan2(dir.y, dir.x) * RAD2DEG,
         (Bullet::Type)type
-    );
+    ));
 }
 
 void Entity::pushWiggle(float scale, float angle) const {
-    const auto dx = pos.x + size.x / 2, dy = pos.y + size.y;
     rlPushMatrix();
-    rlTranslatef(dx, dy, 0);
+    rlTranslatef(pos.x, pos.y, 0);
     rlScalef(1, scale, 1);
     rlRotatef(angle, 0, 0, -1);
-    rlTranslatef(-dx, -dy, 0);
+    rlTranslatef(-pos.x, -pos.y, 0);
 }
 
 void Entity::pushWiggleFromVel() const {
@@ -85,7 +125,7 @@ void Entity::drawBulletOffset(Vector2 dir, float alpha, bool enemy) const {
     DrawTexturePro(
         tex,
         {0, 0, (float)tex.width, (float)tex.height},
-        {pos.x + Bullet::width / 2.f, pos.y + Bullet::width / 2.f, Bullet::width, Bullet::width},
+        {pos.x, pos.y, Bullet::width, Bullet::width},
         {Bullet::width / 2.f, Bullet::width / 2.f},
         ang,
         {255, 255, 255, (unsigned char)(alpha * 255)}
